@@ -1,0 +1,21 @@
+name: Test
+on: [push, workflow_dispatch]
+permissions: {contents: read}
+jobs:
+  scoop:
+    runs-on: windows-latest
+    defaults: {run: {shell: pwsh}}
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: kantiai/kanti-tts, ref: v1.0.1, path: kanti-tts}
+      - name: Install with Scoop and speak 50 sentences
+        run: |
+          iex "& {$(irm get.scoop.sh)} -RunAsAdmin"
+          $env:PATH = "$HOME\scoop\shims;$env:PATH"
+          scoop bucket add kantiai https://github.com/kantiai/scoop-bucket
+          scoop install kantiai/kanti
+          kanti "Your coffee is ready." coffee.wav; Get-Item coffee.wav
+          $got = (kanti --lines kanti-tts/test/sentences.txt) -join "`n"
+          $want = (Get-Content kanti-tts/test/expected.txt) -join "`n"
+          if ($got.Trim() -ne $want.Trim()) { throw "samples differ" }
+          "50 of 50 sentences match, sample for sample"
